@@ -24,6 +24,7 @@ class StoreInquiryRequest extends FormRequest
             'budget' => $trim($this->input('budget')) ?: null,
             'message' => $trim($this->input('message')),
             'package_id' => $this->input('package_id') ?: null,
+            'source' => $this->input('source') ?: 'contact_form',
         ]);
     }
 
@@ -37,6 +38,7 @@ class StoreInquiryRequest extends FormRequest
             'package_id' => ['nullable', 'integer', Rule::exists('packages', 'id')->where('is_active', true)],
             'budget' => ['nullable', 'string', 'max:50'],
             'message' => ['required', 'string', 'min:10', 'max:3000'],
+            'source' => ['required', Rule::in(\App\Models\Inquiry::SOURCES)],
             // The "website" honeypot is checked in InquiryController (silently ignored).
         ];
     }
