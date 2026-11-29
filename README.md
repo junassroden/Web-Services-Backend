@@ -17,7 +17,6 @@ Live site: **https://jr-web-services.onrender.com**
 
 - **Laragon** (it includes PHP, Composer and MySQL)
 - **Node.js 20+** and npm
-
 The easiest way to run the commands below is Laragon's own terminal (**Laragon → Terminal**), because PHP and Composer are already on its PATH. Check them:
 
 ```bash
@@ -26,6 +25,14 @@ composer -V
 node -v
 ```
 
+---
+
+## Security notes (read first)
+
+- **Never commit `.env` files** (`backend/.env`, `frontend/.env`). They are listed in `.gitignore`. Only `.env.example` files belong in the repository.
+- **Never put real emails, passwords, app passwords or API keys in this README.** Use placeholders like `your-email@example.com`.
+- Use a **strong, unique** `ADMIN_PASSWORD`. Never keep a default or example value.
+- If a real password or key was ever pushed to GitHub, **change it right away**. Removing it from the file is not enough, because it stays in the git history.
 ---
 
 ## Setup (Windows)
@@ -55,7 +62,7 @@ php artisan key:generate
 
 > `cp` works in the Laragon terminal. In plain Command Prompt, use `copy .env.example .env` instead.
 
-Open `backend/.env` and check these lines:
+Open `backend/.env` (it stays on your computer only) and fill in these lines with your own values:
 
 ```env
 DB_CONNECTION=mysql
@@ -65,15 +72,15 @@ DB_DATABASE=business_db
 DB_USERNAME=root
 DB_PASSWORD=
 
-SITE_URL=https://jr-web-services.onrender.com
-FRONTEND_URL=http://localhost:5173,https://jr-web-services.onrender.com   # sites allowed to call the API (CORS)
+SITE_URL=https://your-site-url
+FRONTEND_URL=http://localhost:5173,https://your-site-url   # sites allowed to call the API (CORS)
 
-INQUIRY_NOTIFY_EMAIL=cabanerojhoas@gmail.com   # where new inquiries are emailed
-INQUIRY_AUTOREPLY=true                         # send visitors a short "we got your message" email
+INQUIRY_NOTIFY_EMAIL=your-email@example.com   # where new inquiries are emailed
+INQUIRY_AUTOREPLY=true                        # send visitors a short "we got your message" email
 
-ADMIN_NAME="JR Admin"
-ADMIN_EMAIL=cabanerojhoas@gmail.com
-ADMIN_PASSWORD=change-me      # <-- change this to your own strong password
+ADMIN_NAME="Your Name"
+ADMIN_EMAIL=your-email@example.com
+ADMIN_PASSWORD=                               # set your own strong password (never share or commit it)
 ```
 
 Laragon's default MySQL user is `root` with an **empty** password. If you set a MySQL password, put it in `DB_PASSWORD`.
@@ -87,11 +94,10 @@ php artisan migrate --seed
 (Already set up before? Just run `php artisan migrate` to add new tables/columns. It never deletes your data.)
 
 This creates the tables (`packages`, `projects`, `faqs`, `inquiries`, `users`, …) and fills them with:
-- all packages, custom systems and add-ons with the prices from `CLAUDE.md`
+- all packages, custom systems and add-ons with the prices in `database/seeders/PackageSeeder.php`
 - the 8 sample designs (7 websites/stores + the StockWise inventory system)
 - the FAQ answers
 - your admin account (from `ADMIN_EMAIL` / `ADMIN_PASSWORD`)
-
 Seeders are safe to run again (`php artisan db:seed`). They update existing rows instead of duplicating them.
 Note: running the seeders again **resets the seeded prices** to the values in `database/seeders/PackageSeeder.php`. If you changed prices in the admin area, don't re-run `PackageSeeder`.
 
@@ -131,7 +137,6 @@ Every inquiry, from the **contact form** or the **chat widget**, is:
 2. emailed to `INQUIRY_NOTIFY_EMAIL` with the subject `New inquiry from {name}: {package or "General"}`.
    **Reply-To is the visitor**, so pressing **Reply** in Gmail answers them directly. The email has a **View in admin** button.
 3. If `INQUIRY_AUTOREPLY=true`, the visitor also gets a short "Thanks! JR Web Services received your message" email.
-
 Emails are sent right after the visitor gets their response, so the form stays fast and no queue worker is needed.
 If sending fails, the error is written to `backend/storage/logs/laravel.log` and the inquiry is still in the admin area.
 
@@ -143,19 +148,17 @@ Gmail needs an **App Password** (not your normal password):
 2. Turn on **2-Step Verification**.
 3. Go to **App passwords** (https://myaccount.google.com/apppasswords), create one named "JR Web Services", and copy the 16-character code.
 4. In `backend/.env` (this file is never uploaded to GitHub), set:
-
-   ```env
-   MAIL_MAILER=smtp
-   MAIL_USERNAME=cabanerojhoas@gmail.com
-   MAIL_PASSWORD=abcdabcdabcdabcd     # your 16-character app password, no spaces
-   ```
+```env
+MAIL_MAILER=smtp
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-16-character-app-password   # no spaces; keep it secret
+```
 
 5. Run `php artisan config:clear`.
 6. Test it:
-
-   ```bash
-   php artisan mail:test
-   ```
+```bash
+php artisan mail:test
+```
 
    You should receive a sample "New inquiry" email (check Spam the first time).
 
@@ -168,13 +171,12 @@ While `MAIL_MAILER=log`, emails are written to `backend/storage/logs/laravel.log
 ## The admin area
 
 1. Go to **http://localhost:5173/admin**
-2. Log in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `backend/.env`
+2. Log in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` you set in `backend/.env`
 3. You can:
    - see all inquiries, filter by status (new / contacted / closed) and search
    - see where each one came from: **Contact form** or **Chat widget**
    - open an inquiry, reply by email, change its status or delete it
    - **Packages & prices:** change names, prices, features, the "Most Popular" label, or hide a package. The website updates right away, no code needed.
-
 **Changed your admin password in `.env`?** Run `php artisan db:seed --class=AdminUserSeeder` to apply it.
 
 The login uses a Laravel Sanctum token that lasts 7 days and is kept only for the browser tab (sessionStorage).
@@ -265,4 +267,5 @@ npm run build       # creates frontend/dist/ (static files you can upload)
 
 When you deploy, set `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false` and `FRONTEND_URL` in the backend `.env`,
 and `VITE_API_URL` in the frontend `.env` before building.
+Set these in your host's **environment variables** settings (for example Render's dashboard), not in files you commit.
 Configure the web server to send every route to `index.html` (so `/work/...` and `/admin` work on refresh).
