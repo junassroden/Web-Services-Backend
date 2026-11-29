@@ -9,9 +9,11 @@ class Inquiry extends Model
 {
     public const STATUSES = ['new', 'contacted', 'closed'];
 
+    public const SOURCES = ['contact_form', 'chat_widget'];
+
     protected $fillable = [
         'name', 'email', 'phone', 'business_name', 'package_id',
-        'budget', 'message', 'status', 'ip_address',
+        'budget', 'message', 'source', 'status', 'ip_address',
     ];
 
     public function package(): BelongsTo
