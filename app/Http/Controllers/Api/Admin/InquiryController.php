@@ -16,10 +16,12 @@ class InquiryController extends Controller
         $request->validate([
             'status' => ['nullable', Rule::in(Inquiry::STATUSES)],
             'search' => ['nullable', 'string', 'max:100'],
+            'source' => ['nullable', Rule::in(Inquiry::SOURCES)],
         ]);
 
         $inquiries = Inquiry::with('package')
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
+            ->when($request->query('source'), fn ($q, $source) => $q->where('source', $source))
             ->when($request->query('search'), function ($q, $search) {
                 $q->where(fn ($q) => $q
                     ->where('name', 'like', "%{$search}%")
