@@ -23,6 +23,8 @@ class ProjectResource extends JsonResource
             'desktop_image' => $this->imageUrl($this->desktop_image),
             'mobile_image' => $this->imageUrl($this->mobile_image),
             'thumbnail' => $this->imageUrl($this->desktop_image ? str_replace('-d.webp', '-thumb.webp', $this->desktop_image) : null),
+            // Square Facebook post graphic for this sample (used as the Work card cover).
+            'post_image' => $this->imageUrl($this->desktop_image ? str_replace('-d.webp', '-post.webp', $this->desktop_image) : null),
             'live_url' => $this->live_url,
             'is_sample' => $this->is_sample,
         ];
