@@ -1,7 +1,7 @@
 <x-mail::message>
 # New inquiry from the website
 
-**{{ $inquiry->name }}** sent a message through the contact form.
+**{{ $inquiry->name }}** sent a message through the **{{ strtolower($source) }}**.
 
 <x-mail::table>
 | | |
@@ -10,9 +10,10 @@
 | **Email** | {{ $inquiry->email }} |
 | **Phone** | {{ $inquiry->phone ?: '—' }} |
 | **Business** | {{ $inquiry->business_name ?: '—' }} |
-| **Service** | {{ $inquiry->package?->name ?? 'Not sure yet' }} |
+| **Package** | {{ $inquiry->package?->name ?? 'General' }} |
 | **Budget** | {{ $inquiry->budget ?: '—' }} |
-| **Received** | {{ $inquiry->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} |
+| **Source** | {{ $source }} |
+| **Received** | {{ $inquiry->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} (Manila) |
 </x-mail::table>
 
 **Message**
@@ -24,8 +25,6 @@
 Just hit **Reply** to answer {{ $inquiry->name }} directly.
 
 <x-mail::button :url="$adminUrl">
-Open in admin
+View in admin
 </x-mail::button>
-
-{{ config('app.name') }}
 </x-mail::message>
