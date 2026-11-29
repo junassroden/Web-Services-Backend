@@ -1,6 +1,9 @@
 # JR Web Services: portfolio website
 
-A portfolio website where visitors can see services, prices and sample work, and send an inquiry.
+A portfolio website for **JR Web Services** where visitors can see services, prices and sample work, and send an inquiry
+through the contact form or the floating **Chat with us** widget. Every inquiry is saved and emailed to the owner.
+
+Live site: **https://jr-web-services.onrender.com**
 
 | Part | Tech | Folder | Runs at |
 |---|---|---|---|
@@ -62,10 +65,14 @@ DB_DATABASE=business_db
 DB_USERNAME=root
 DB_PASSWORD=
 
-FRONTEND_URL=http://localhost:5173
+SITE_URL=https://jr-web-services.onrender.com
+FRONTEND_URL=http://localhost:5173,https://jr-web-services.onrender.com   # sites allowed to call the API (CORS)
+
+INQUIRY_NOTIFY_EMAIL=cabanerojhoas@gmail.com   # where new inquiries are emailed
+INQUIRY_AUTOREPLY=true                         # send visitors a short "we got your message" email
 
 ADMIN_NAME="JR Admin"
-ADMIN_EMAIL=admin@jfwebservice.com
+ADMIN_EMAIL=cabanerojhoas@gmail.com
 ADMIN_PASSWORD=change-me      # <-- change this to your own strong password
 ```
 
@@ -76,6 +83,8 @@ Laragon's default MySQL user is `root` with an **empty** password. If you set a 
 ```bash
 php artisan migrate --seed
 ```
+
+(Already set up before? Just run `php artisan migrate` to add new tables/columns. It never deletes your data.)
 
 This creates the tables (`packages`, `projects`, `faqs`, `inquiries`, `users`, …) and fills them with:
 - all packages, custom systems and add-ons with the prices from `CLAUDE.md`
@@ -117,26 +126,42 @@ Open **http://localhost:5173** in your browser.
 
 ## Getting inquiries by email
 
-Every time someone sends the contact form, the message is saved in the database **and** emailed to
-`INQUIRY_NOTIFY_EMAIL` (in `backend/.env`). Press **Reply** in your email app to answer the visitor directly.
+Every inquiry, from the **contact form** or the **chat widget**, is:
+1. saved in the database first (so a message is never lost), then
+2. emailed to `INQUIRY_NOTIFY_EMAIL` with the subject `New inquiry from {name}: {package or "General"}`.
+   **Reply-To is the visitor**, so pressing **Reply** in Gmail answers them directly. The email has a **View in admin** button.
+3. If `INQUIRY_AUTOREPLY=true`, the visitor also gets a short "Thanks! JR Web Services received your message" email.
 
-Emails are sent with Gmail. To turn this on:
+Emails are sent right after the visitor gets their response, so the form stays fast and no queue worker is needed.
+If sending fails, the error is written to `backend/storage/logs/laravel.log` and the inquiry is still in the admin area.
 
-1. Turn on **2-Step Verification** for your Google account.
-2. Create an **App Password**: https://myaccount.google.com/apppasswords (name it "JR Web Services").
-3. In `backend/.env`, paste the 16-character password (without spaces) and switch the mailer to SMTP:
+### Turn on Gmail sending (one time)
+
+Gmail needs an **App Password** (not your normal password):
+
+1. Open your **Google Account → Security**.
+2. Turn on **2-Step Verification**.
+3. Go to **App passwords** (https://myaccount.google.com/apppasswords), create one named "JR Web Services", and copy the 16-character code.
+4. In `backend/.env` (this file is never uploaded to GitHub), set:
 
    ```env
    MAIL_MAILER=smtp
-   MAIL_PASSWORD=abcdabcdabcdabcd
+   MAIL_USERNAME=cabanerojhoas@gmail.com
+   MAIL_PASSWORD=abcdabcdabcdabcd     # your 16-character app password, no spaces
    ```
 
-4. Run `php artisan config:clear`, then send a test message through the contact form.
+5. Run `php artisan config:clear`.
+6. Test it:
+
+   ```bash
+   php artisan mail:test
+   ```
+
+   You should receive a sample "New inquiry" email (check Spam the first time).
 
 While `MAIL_MAILER=log`, emails are written to `backend/storage/logs/laravel.log` instead of being sent (handy for testing).
-If sending ever fails, the inquiry is still saved and visible in the admin area, and the error is written to that log.
 
-> Messenger chats are handled by Facebook, not this website. To get those by email, turn on email notifications in your Facebook Page settings.
+> Messenger chats on Facebook don't go through this website. To get those by email, turn on email notifications in your Facebook Page settings.
 
 ---
 
@@ -146,6 +171,7 @@ If sending ever fails, the inquiry is still saved and visible in the admin area,
 2. Log in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `backend/.env`
 3. You can:
    - see all inquiries, filter by status (new / contacted / closed) and search
+   - see where each one came from: **Contact form** or **Chat widget**
    - open an inquiry, reply by email, change its status or delete it
    - **Packages & prices:** change names, prices, features, the "Most Popular" label, or hide a package. The website updates right away, no code needed.
 
@@ -163,9 +189,9 @@ The login uses a Laravel Sanctum token that lasts 7 days and is kept only for th
 | GET | `/api/projects` | Published sample projects |
 | GET | `/api/projects/{slug}` | One project |
 | GET | `/api/faqs` | Active FAQs |
-| POST | `/api/inquiries` | Send an inquiry (validated, 5 per minute and 20 per day per IP, honeypot spam check) |
+| POST | `/api/inquiries` | Send an inquiry from the form or chat (`source=contact_form\|chat_widget`; validated, 5 per minute and 20 per day per IP, honeypot spam check) |
 | POST | `/api/admin/login` | Admin login, returns a token (5 attempts per minute) |
-| GET | `/api/admin/inquiries` | List inquiries (`?status=`, `?search=`, `?page=`) · needs token |
+| GET | `/api/admin/inquiries` | List inquiries (`?status=`, `?source=`, `?search=`, `?page=`) · needs token |
 | GET / PATCH / DELETE | `/api/admin/inquiries/{id}` | View, change status, delete · needs token |
 | GET | `/api/admin/packages` | All packages, including hidden ones · needs token |
 | PATCH | `/api/admin/packages/{id}` | Edit a package · needs token |
@@ -180,6 +206,11 @@ backend/
   app/Http/Controllers/Api/Admin/  admin API (login, inquiries, packages)
   app/Http/Requests/               validation (StoreInquiryRequest, UpdatePackageRequest)
   app/Http/Resources/              JSON output (API Resources)
+  app/Mail/                        NewInquiryNotification (to you) + InquiryAutoReply (to the visitor)
+  app/Console/Commands/SendTestMail.php   php artisan mail:test
+  resources/views/mail/            email templates
+  resources/views/vendor/mail/html/  email header (</JR> logo) + jr.css theme
+  config/site.php                  site URL, Messenger, Facebook, email (from .env)
   app/Providers/AppServiceProvider.php   rate limits
   config/cors.php                  which websites may call the API
   database/migrations/             table definitions
@@ -189,7 +220,9 @@ backend/
 frontend/
   src/index.css                    design tokens (colors, fonts) for Tailwind v4 (`@theme`)
   src/components/sections/         home page sections (Hero, Pricing, Work, Contact, …)
-  src/components/ui/               logo, icons, price, device mockup, reveal animation
+  src/components/ChatWidget.jsx    floating "Chat with us" button and panel
+  src/components/ui/               logo, icons (lucide-react), price, reveal animation
+  src/lib/site.js                  ALL public links in one place: site URL, Messenger, Facebook, email
   src/pages/                       Home, project page, 404, admin pages
   src/lib/api.js                   axios client (reads VITE_API_URL)
 ```
@@ -199,8 +232,12 @@ The API turns them into full URLs using `APP_URL`, so nothing in the database ch
 The screenshots are WebP copies of `posts/samples/shots/` (about 1.5 MB in total instead of 10 MB).
 To add a project, put `<slug>-d.webp` (1440×900), `<slug>-m.webp` (500×1083) and `<slug>-thumb.webp` (720×450) in `backend/public/images/projects/` and add a row to `ProjectSeeder.php`.
 
-**Fonts:** Fraunces (headings) and Poppins (body) are installed with npm, so no Google Fonts request is made.
-Neither font has the **₱** sign, so Noto Sans fills it in automatically.
+**Fonts:** Plus Jakarta Sans (headings), Inter (body) and Fraunces Italic (accent words) are installed with npm, so no Google Fonts request is made.
+None of them has the **₱** sign, so Noto Sans fills it in automatically.
+
+**Social share image:** `frontend/public/images/og-image.jpg` (1200×630, made from `posts/png/01-offer.png`) is what Facebook and Messenger show when someone shares the link.
+
+**Changing links:** edit `frontend/src/lib/site.js` (website) and the `SITE_*` values in `backend/.env` (emails).
 
 ---
 
