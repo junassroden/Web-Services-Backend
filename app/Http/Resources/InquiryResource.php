@@ -22,6 +22,7 @@ class InquiryResource extends JsonResource
             ] : null),
             'budget' => $this->budget,
             'message' => $this->message,
+            'source' => $this->source,
             'status' => $this->status,
             'ip_address' => $this->ip_address,
             'created_at' => $this->created_at?->toIso8601String(),
