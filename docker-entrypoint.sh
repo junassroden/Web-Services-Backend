@@ -15,6 +15,14 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     php artisan migrate --force
 fi
 
+if [ "${RUN_PACKAGE_SEEDER:-false}" = "true" ]; then
+    php artisan db:seed --class=PackageSeeder --force
+fi
+
+if [ "${RUN_PROJECT_SEEDER:-false}" = "true" ]; then
+    php artisan db:seed --class=ProjectSeeder --force
+fi
+
 if [ "${RUN_FAQ_SEEDER:-false}" = "true" ]; then
     php artisan db:seed --class=FaqSeeder --force
 fi
