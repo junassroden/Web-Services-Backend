@@ -15,4 +15,8 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     php artisan migrate --force
 fi
 
+if [ "${RUN_FAQ_SEEDER:-false}" = "true" ]; then
+    php artisan db:seed --class=FaqSeeder --force
+fi
+
 exec "$@"
