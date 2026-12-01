@@ -116,6 +116,10 @@ frontend/
 
 The database holds packages, projects, FAQs, inquiries and the admin user. Project images are stored as relative paths (for example `images/projects/merienda-box-d.webp`), and the API turns them into full URLs, so nothing in the database changes when the site is deployed.
 
+### Seeding FAQs on Render Free
+
+If Render Shell and Pre-Deploy Commands are unavailable, temporarily add `RUN_FAQ_SEEDER=true` to the backend service's environment and deploy. The Docker entrypoint will run `FaqSeeder` before starting Apache. After confirming `/api/faqs` returns FAQ records, remove `RUN_FAQ_SEEDER` and redeploy. The seeder uses `updateOrCreate` and does not delete records.
+
 ## Security
 
 - Admin login uses Laravel Sanctum tokens that last 7 days and are kept only for the browser tab.
