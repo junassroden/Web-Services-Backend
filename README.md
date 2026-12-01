@@ -120,6 +120,8 @@ The database holds packages, projects, FAQs, inquiries and the admin user. Proje
 
 If Render Shell and Pre-Deploy Commands are unavailable, temporarily add `RUN_FAQ_SEEDER=true` to the backend service's environment and deploy. The Docker entrypoint will run `FaqSeeder` before starting Apache. After confirming `/api/faqs` returns FAQ records, remove `RUN_FAQ_SEEDER` and redeploy. The seeder uses `updateOrCreate` and does not delete records.
 
+To restore the public packages and sample projects the same way, temporarily set `RUN_PACKAGE_SEEDER=true` and `RUN_PROJECT_SEEDER=true` in the backend service's environment and deploy. Check `/api/packages` and `/api/projects`, then remove both variables and redeploy. These seeders upsert rows; `PackageSeeder` restores the default seeded prices.
+
 ## Security
 
 - Admin login uses Laravel Sanctum tokens that last 7 days and are kept only for the browser tab.
